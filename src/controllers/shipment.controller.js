@@ -1,5 +1,12 @@
 const shipmentService = require('../services/shipment.service');
 
+/**
+ * Retrieves list of shipments belonging to or associated with the user.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function getShipments(req, res, next) {
     try {
         const finalData = await shipmentService.getShipmentsForUser(req.userId);
@@ -13,6 +20,13 @@ async function getShipments(req, res, next) {
     }
 }
 
+/**
+ * Retrieves details for a specific shipment matching the ID parameter.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function getShipment(req, res, next) {
     try {
         const result = await shipmentService.getShipmentById(req.params.id, req.userId, req.userRole);
@@ -22,6 +36,13 @@ async function getShipment(req, res, next) {
     }
 }
 
+/**
+ * Creates a new shipment in the system.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function createShipment(req, res, next) {
     try {
         const saved = await shipmentService.createShipment(req.body, req.userId);
@@ -31,6 +52,13 @@ async function createShipment(req, res, next) {
     }
 }
 
+/**
+ * Updates status details of a specific shipment.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function updateShipmentStatus(req, res, next) {
     try {
         const doc = await shipmentService.updateShipmentStatus(req.params.id, req.body.status, req.userRole);
@@ -40,6 +68,13 @@ async function updateShipmentStatus(req, res, next) {
     }
 }
 
+/**
+ * Deletes a shipment from the database.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function deleteShipment(req, res, next) {
     try {
         await shipmentService.deleteShipment(req.params.id, req.userId, req.userRole);

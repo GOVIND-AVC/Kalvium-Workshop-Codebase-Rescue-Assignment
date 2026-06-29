@@ -1,5 +1,12 @@
 const userService = require('../services/user.service');
 
+/**
+ * Handles user registration request and sends back created user details.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function register(req, res, next) {
     try {
         const user = await userService.register(req.body);
@@ -13,6 +20,13 @@ async function register(req, res, next) {
     }
 }
 
+/**
+ * Handles user authentication request and returns signed JWT credentials.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function login(req, res, next) {
     try {
         const result = await userService.login(req.body.email, req.body.password);
@@ -26,6 +40,13 @@ async function login(req, res, next) {
     }
 }
 
+/**
+ * Handles profile retrieval request for the authenticated user.
+ * @param {import('express').Request} req - Express request object
+ * @param {import('express').Response} res - Express response object
+ * @param {import('express').NextFunction} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 async function getProfile(req, res, next) {
     try {
         const user = await userService.getProfile(req.userId);
