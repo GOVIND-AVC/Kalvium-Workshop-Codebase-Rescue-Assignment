@@ -1,21 +1,19 @@
 const userService = require('../services/user.service');
 
-async function register(req, res) {
+async function register(req, res, next) {
     try {
         const user = await userService.register(req.body);
-        // SMELL: [MEDIUM] Using HTTP Status Code 200 instead of 201 Created for resource creation.
-        res.json({
+        res.status(201).json({
             success: true,
             message: 'Account created!',
             user: user
         });
     } catch (err) {
-        console.log('Error in register: ' + err);
-        res.json({ success: false, error: 'Cannot register' });
+        next(err);
     }
 }
 
-async function login(req, res) {
+async function login(req, res, next) {
     try {
         const result = await userService.login(req.body.email, req.body.password);
         res.json({
@@ -24,18 +22,16 @@ async function login(req, res) {
             data: result.user
         });
     } catch (err) {
-        console.log('Login crash: ' + err);
-        res.json({ error: err.message || 'Server error' });
+        next(err);
     }
 }
 
-async function getProfile(req, res) {
+async function getProfile(req, res, next) {
     try {
         const user = await userService.getProfile(req.userId);
         res.json(user);
     } catch (err) {
-        // SMELL: [MEDIUM] Missing .catch rejection handler on asynchronous mongoose promise, leading to unhandled promise rejections.
-        res.json({ error: 'Server error' });
+        next(err);
     }
 }
 

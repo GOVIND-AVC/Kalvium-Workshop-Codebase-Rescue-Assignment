@@ -1,6 +1,6 @@
 const shipmentService = require('../services/shipment.service');
 
-async function getShipments(req, res) {
+async function getShipments(req, res, next) {
     try {
         const finalData = await shipmentService.getShipmentsForUser(req.userId);
         res.json({
@@ -9,51 +9,43 @@ async function getShipments(req, res) {
             data: finalData
         });
     } catch (err) {
-        console.log(err);
-        res.json({ error: 'Fetch failed' });
+        next(err);
     }
 }
 
-async function getShipment(req, res) {
+async function getShipment(req, res, next) {
     try {
         const result = await shipmentService.getShipmentById(req.params.id, req.userId, req.userRole);
-        if (result && result.error) {
-            return res.json({ error: result.error });
-        }
         res.json(result);
     } catch (err) {
-        res.json({ error: 'Error on findById' });
+        next(err);
     }
 }
 
-async function createShipment(req, res) {
+async function createShipment(req, res, next) {
     try {
         const saved = await shipmentService.createShipment(req.body, req.userId);
-        res.json(saved);
+        res.status(201).json(saved);
     } catch (err) {
-        console.log('Error saving shipment');
-        res.json({ error: err });
+        next(err);
     }
 }
 
-async function updateShipmentStatus(req, res) {
+async function updateShipmentStatus(req, res, next) {
     try {
         const doc = await shipmentService.updateShipmentStatus(req.params.id, req.body.status, req.userRole);
-        if (doc && doc.error) {
-            return res.json({ error: doc.error });
-        }
         res.json(doc);
     } catch (err) {
-        res.json({ error: 'Update failed' });
+        next(err);
     }
 }
 
-async function deleteShipment(req, res) {
+async function deleteShipment(req, res, next) {
     try {
-        await shipmentService.deleteShipment(req.params.id);
+        await shipmentService.deleteShipment(req.params.id, req.userId, req.userRole);
         res.json({ message: 'Deleted ' + req.params.id });
-    } catch (e) {
-        res.json({ error: 'Delete error' });
+    } catch (err) {
+        next(err);
     }
 }
 

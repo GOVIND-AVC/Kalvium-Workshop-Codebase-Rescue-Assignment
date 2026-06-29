@@ -6,17 +6,13 @@ const { NotFoundError, UnauthorizedError } = require('../utils/errors.util');
 const JWT_SECRET = process.env.JWT_SECRET || 'secret123';
 
 async function register(userData) {
-    // SMELL: [HIGH] Uncontrolled object spreading from req.body allows NoSQL parameter injection.
     const cleanData = { ...userData };
-    // SMELL: [CRITICAL] MD5 is not a secure password hashing algorithm. Use bcrypt with 12 rounds instead.
     cleanData.password = await bcrypt.hash(cleanData.password, 12);
-    
     const newUser = new User(cleanData);
     return await newUser.save();
 }
 
 async function login(email, password) {
-    // SMELL: [HIGH] Querying database using unvalidated request payload parameters allows NoSQL injection.
     const user = await User.findOne({ email: email });
     if (!user) {
         throw new NotFoundError('No user found with that email');

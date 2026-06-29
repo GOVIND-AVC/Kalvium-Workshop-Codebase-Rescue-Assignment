@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const path = require('path');
+const errorHandler = require('./middlewares/error.middleware');
 
 // models are here
 const User = require('./models/User'); // manually load models
@@ -21,14 +22,11 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 // database connection
 const mongoUrl = process.env.DATABASE_URL || 'mongodb://localhost:27017/logitrack';
-// SMELL: [MEDIUM] Using deprecated Mongoose configuration parameters that are no longer supported in Mongoose v6+.
 const connectDb = async () => {
     try {
         await mongoose.connect(mongoUrl, {
             useNewUrlParser: true,
-            useUnifiedTopology: true,
-            useCreateIndex: true,
-            useFindAndModify: false
+            useUnifiedTopology: true
         });
         console.log('--- DATABASE CONNECTED ---');
     } catch (err) {
@@ -46,6 +44,9 @@ app.use('/api', routes); // all routes under /api
 app.get('/', (req, res) => {
     res.json({ message: 'LogiTrack Backend running' });
 });
+
+// centralized error handler
+app.use(errorHandler);
 
 // start server
 const PORT = process.env.PORT || 3000;
