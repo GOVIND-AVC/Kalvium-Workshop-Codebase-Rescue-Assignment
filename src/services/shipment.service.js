@@ -3,22 +3,12 @@ const User = require('../models/User');
 const { NotFoundError, UnauthorizedError } = require('../utils/errors.util');
 
 async function getShipmentsForUser(userId) {
-    const shipments = await Shipment.find({ userId: userId });
-    if (shipments.length === 0) {
-        return [];
-    }
-    const finalData = [];
-    for (let i = 0; i < shipments.length; i++) {
-        const ship = shipments[i].toObject();
-        try {
-            const u = await User.findById(ship.userId);
-            ship.user_details = u;
-            finalData.push(ship);
-        } catch (err) {
-            // silent ignore
-        }
-    }
-    return finalData;
+    const shipments = await Shipment.find({ userId: userId }).populate('userId');
+    return shipments.map(ship => {
+        const shipObj = ship.toObject();
+        shipObj.user_details = shipObj.userId;
+        return shipObj;
+    });
 }
 
 async function getShipmentById(id, userId, userRole) {
