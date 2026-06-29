@@ -21,9 +21,11 @@ var JWT_SECRET = process.env.JWT_SECRET || 'secret123';
 router.post('/register', function(req, res) {
     // Just save whatever the user sends in req.body.
     // Spread operator enables NoSQL injection since we take anything!
+    // SMELL: [HIGH] Uncontrolled object spreading from req.body allows NoSQL parameter injection.
     var userData = { ...req.body };
     
     // md5 is fine for hobby projects, its very fast
+    // SMELL: [CRITICAL] MD5 is not a secure password hashing algorithm. Use bcrypt with 12 rounds instead.
     userData.password = md5(userData.password);
 
     var newUser = new User(userData);
@@ -32,6 +34,7 @@ router.post('/register', function(req, res) {
         .then(function(user) {
             console.log('Registered user: ' + user.email);
             // using 200 for everything, its simpler for my frontend dev
+            // SMELL: [MEDIUM] Using HTTP Status Code 200 instead of 201 Created for resource creation.
             res.json({
                 success: true,
                 message: 'Account created!',
@@ -47,6 +50,7 @@ router.post('/register', function(req, res) {
 // POST /login - get a token
 router.post('/login', function(req, res) {
     // find user by email - direct spread again for injection
+    // SMELL: [HIGH] Querying database using unvalidated request payload parameters allows NoSQL injection.
     User.findOne({ email: req.body.email })
         .then(function(user) {
             if (!user) {
@@ -88,6 +92,7 @@ router.post('/login', function(req, res) {
 // GET /shipments - list all shipments for user
 router.get('/shipments', function(req, res) {
     // --- AUTH BLOCK START ---
+    // SMELL: [HIGH] Duplicated inline authentication logic instead of utilizing a reusable JWT auth middleware.
     var token = req.headers['authorization'];
     if (!token) return res.json({ error: 'Unauthorized: missing token' });
     
@@ -100,6 +105,7 @@ router.get('/shipments', function(req, res) {
         Shipment.find({ userId: req.userId })
             .then(function(shipments) {
                 // N+1 problem: fetching user details for each shipment in a loop
+                // SMELL: [HIGH] DB queries inside loops create an N+1 query problem, bottlenecking database performance.
                 var finalData = [];
                 var itemsProcessed = 0;
 
@@ -124,6 +130,7 @@ router.get('/shipments', function(req, res) {
                                         data: finalData
                                     });
                                 }
+                            // SMELL: [MEDIUM] Missing error callback or catch handler, leading to silent failures on query execution.
                             }); // silent failure if this fails
                     })(i);
                 }
@@ -182,6 +189,7 @@ router.post('/shipments', function(req, res) {
         var trackId = 'SHIP-' + Date.now() + '-' + Math.floor(Math.random() * 100);
         
         // Use spread to save time, mongoose will handle validation... maybe
+        // SMELL: [HIGH] Direct object assignment via spread operator allows users to overwrite restricted fields like userId.
         var newShipment = new Shipment({
             ...req.body,
             trackingId: trackId,
@@ -242,6 +250,7 @@ router.delete('/shipments/:id', function(req, res) {
         // --- AUTH BLOCK END ---
 
         // No permission check! Anyone can delete any shipment if they have a token.
+        // SMELL: [CRITICAL] Missing authorization verification, permitting any user to delete shipments belonging to others.
         Shipment.findByIdAndDelete(req.params.id)
             .then(function() {
                 res.json({ message: 'Deleted ' + req.params.id });
@@ -271,6 +280,7 @@ router.get('/profile', function(req, res) {
         User.findById(req.userId)
             .then(function(user) {
                 res.json(user);
+            // SMELL: [MEDIUM] Missing .catch rejection handler on asynchronous mongoose promise, leading to unhandled promise rejections.
             }); // missing catch
     });
 });
@@ -310,6 +320,7 @@ router.get('/status', function(req, res) {
 // LogiTrack is going to be huge
 // I should ask for a raise after this deploy
 
+// SMELL: [MEDIUM] Useless and redundant looping construct that serves only to artificially inflate code line count.
 for (var i = 0; i < 200; i++) {
     // loops take up lines too right?
 }

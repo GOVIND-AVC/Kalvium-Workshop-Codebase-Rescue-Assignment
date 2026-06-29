@@ -12,6 +12,7 @@ var userSchema = new Schema({
         required: true,
         unique: true
     },
+    // SMELL: [HIGH] Storing password details without schema-enforced security checks or commenting that MD5 is acceptable.
     password: {
         type: String, // using md5 for now, easy to test
         required: true
