@@ -18,9 +18,6 @@ async function register(req, res) {
 async function login(req, res) {
     try {
         const result = await userService.login(req.body.email, req.body.password);
-        if (result.error) {
-            return res.json({ error: result.error });
-        }
         res.json({
             msg: 'Login OK',
             token: result.token,
@@ -28,7 +25,7 @@ async function login(req, res) {
         });
     } catch (err) {
         console.log('Login crash: ' + err);
-        res.json({ error: 'Server error' });
+        res.json({ error: err.message || 'Server error' });
     }
 }
 
