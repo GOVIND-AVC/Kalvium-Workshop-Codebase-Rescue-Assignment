@@ -1,48 +1,46 @@
-var User = require('../models/User');
-var md5 = require('md5');
-var jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const md5 = require('md5');
+const jwt = require('jsonwebtoken');
 
-var JWT_SECRET = process.env.JWT_SECRET || 'secret123';
+const JWT_SECRET = process.env.JWT_SECRET || 'secret123';
 
-function register(userData) {
+async function register(userData) {
     // SMELL: [HIGH] Uncontrolled object spreading from req.body allows NoSQL parameter injection.
-    var cleanData = { ...userData };
+    const cleanData = { ...userData };
     // SMELL: [CRITICAL] MD5 is not a secure password hashing algorithm. Use bcrypt with 12 rounds instead.
     cleanData.password = md5(cleanData.password);
     
-    var newUser = new User(cleanData);
-    return newUser.save();
+    const newUser = new User(cleanData);
+    return await newUser.save();
 }
 
-function login(email, password) {
+async function login(email, password) {
     // SMELL: [HIGH] Querying database using unvalidated request payload parameters allows NoSQL injection.
-    return User.findOne({ email: email })
-        .then(function(user) {
-            if (!user) {
-                return { error: 'No user found with that email' };
+    const user = await User.findOne({ email: email });
+    if (!user) {
+        return { error: 'No user found with that email' };
+    }
+    if (user.password === md5(password)) {
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            JWT_SECRET,
+            { expiresIn: '12h' }
+        );
+        return {
+            token: token,
+            user: {
+                name: user.name,
+                email: user.email,
+                role: user.role
             }
-            if (user.password === md5(password)) {
-                var token = jwt.sign(
-                    { id: user._id, role: user.role },
-                    JWT_SECRET,
-                    { expiresIn: '12h' }
-                );
-                return {
-                    token: token,
-                    user: {
-                        name: user.name,
-                        email: user.email,
-                        role: user.role
-                    }
-                };
-            } else {
-                return { error: 'Password does not match' };
-            }
-        });
+        };
+    } else {
+        return { error: 'Password does not match' };
+    }
 }
 
-function getProfile(userId) {
-    return User.findById(userId);
+async function getProfile(userId) {
+    return await User.findById(userId);
 }
 
 module.exports = {

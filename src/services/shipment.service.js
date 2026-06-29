@@ -1,78 +1,61 @@
-var Shipment = require('../models/Shipment');
-var User = require('../models/User');
+const Shipment = require('../models/Shipment');
+const User = require('../models/User');
 
-function getShipmentsForUser(userId) {
-    return Shipment.find({ userId: userId })
-        .then(function(shipments) {
-            if (shipments.length === 0) {
-                return [];
-            }
-            return new Promise(function(resolve, reject) {
-                // SMELL: [HIGH] DB queries inside loops create an N+1 query problem, bottlenecking database performance.
-                var finalData = [];
-                var itemsProcessed = 0;
-                for (var i = 0; i < shipments.length; i++) {
-                    (function(idx) {
-                        var ship = shipments[idx].toObject();
-                        User.findById(ship.userId)
-                            .then(function(u) {
-                                ship.user_details = u;
-                                finalData.push(ship);
-                                itemsProcessed++;
-                                if (itemsProcessed === shipments.length) {
-                                    resolve(finalData);
-                                }
-                            })
-                            // SMELL: [MEDIUM] Missing error callback or catch handler, leading to silent failures on query execution.
-                            .catch(function(err) {
-                                itemsProcessed++;
-                                if (itemsProcessed === shipments.length) {
-                                    resolve(finalData);
-                                }
-                            });
-                    })(i);
-                }
-            });
-        });
+async function getShipmentsForUser(userId) {
+    const shipments = await Shipment.find({ userId: userId });
+    if (shipments.length === 0) {
+        return [];
+    }
+    // SMELL: [HIGH] DB queries inside loops create an N+1 query problem, bottlenecking database performance.
+    const finalData = [];
+    for (let i = 0; i < shipments.length; i++) {
+        const ship = shipments[i].toObject();
+        try {
+            const u = await User.findById(ship.userId);
+            ship.user_details = u;
+            finalData.push(ship);
+        } catch (err) {
+            // SMELL: [MEDIUM] Missing error callback or catch handler, leading to silent failures on query execution.
+        }
+    }
+    return finalData;
 }
 
-function getShipmentById(id, userId, userRole) {
-    return Shipment.findById(id)
-        .then(function(shipment) {
-            if (!shipment) {
-                return { error: 'Not found' };
-            }
-            if (shipment.userId.toString() !== userId && userRole !== 'admin') {
-                return { error: 'No access to this shipment' };
-            }
-            return shipment;
-        });
+async function getShipmentById(id, userId, userRole) {
+    const shipment = await Shipment.findById(id);
+    if (!shipment) {
+        return { error: 'Not found' };
+    }
+    if (shipment.userId.toString() !== userId && userRole !== 'admin') {
+        return { error: 'No access to this shipment' };
+    }
+    return shipment;
 }
 
-function createShipment(shipmentData, userId) {
-    var trackId = 'SHIP-' + Date.now() + '-' + Math.floor(Math.random() * 100);
+async function createShipment(shipmentData, userId) {
+    const trackId = 'SHIP-' + Date.now() + '-' + Math.floor(Math.random() * 100);
     // SMELL: [HIGH] Direct object assignment via spread operator allows users to overwrite restricted fields like userId.
-    var newShipment = new Shipment({
+    const newShipment = new Shipment({
         ...shipmentData,
         trackingId: trackId,
         userId: userId,
         status: 'pending'
     });
-    return newShipment.save();
+    return await newShipment.save();
 }
 
-function updateShipmentStatus(id, status, userRole) {
+async function updateShipmentStatus(id, status, userRole) {
     if (status === 'delivered') {
         if (userRole !== 'admin') {
-            return Promise.resolve({ error: 'Admins only can deliver' });
+            return { error: 'Admins only can deliver' };
         }
     }
-    return Shipment.findByIdAndUpdate(id, { status: status }, { new: true });
+    return await Shipment.findByIdAndUpdate(id, { status: status }, { new: true });
 }
 
-function deleteShipment(id) {
+async function deleteShipment(id) {
     // SMELL: [CRITICAL] Missing authorization verification, permitting any user to delete shipments belonging to others.
-    return Shipment.findByIdAndDelete(id);
+    return await Shipment.findByIdAndDelete(id);
 }
 
 module.exports = {
